@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Sensorial del Vino — Jose Guerrero</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --cream: #FDFBF7;
+            --warm-white: #FAF8F3;
+            --gold: #C8A96E;
+            --gold-light: #E8D5B0;
+            --gold-dark: #A08040;
+            --burgundy: #722F37;
+            --burgundy-light: #8B3A42;
+            --text-primary: #2C2420;
+            --text-secondary: #5C4F45;
+            --text-muted: #8C7E72;
+            --border-light: #E8E0D5;
+            --border-gold: rgba(200, 169, 110, 0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #E0D8CC;
+            color: var(--text-primary);
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        /* ===== DOWNLOAD BAR ===== */
+        .download-bar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            background: rgba(44, 36, 32, 0.97);
+            backdrop-filter: blur(12px);
+            padding: 12px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+        }
+        .bar-info { display: flex; align-items: center; gap: 14px; color: #FDFBF7; }
+        .bar-icon {
+            width: 34px; height: 34px; background: var(--gold); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; font-size: 17px;
+        }
+        .bar-info span { font-size: 14px; font-weight: 500; }
+        .bar-info small { font-size: 11px; color: var(--gold-light); display: block; }
+        .btn-download {
+            background: var(--gold); color: var(--text-primary); border: none;
+            padding: 10px 26px; border-radius: 8px;
+            font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s;
+        }
+        .btn-download:hover { background: var(--gold-dark); color: white; transform: translateY(-1px); }
+        .btn-download:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+        /* ===== PROGRESS OVERLAY ===== */
+        .progress-overlay {
+            display: none; position: fixed; inset: 0; z-index: 2000;
+            background: rgba(44, 36, 32, 0.85); backdrop-filter: blur(8px);
+            flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+        }
+        .progress-overlay.active { display: flex; }
+        .progress-box {
+            background: white; border-radius: 16px; padding: 40px 50px;
+            text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 400px; width: 90%;
+        }
+        .progress-box .spinner {
+            width: 40px; height: 40px; border: 3px solid var(--border-light);
+            border-top-color: var(--gold); border-radius: 50%;
+            animation: spin 0.8s linear infinite; margin: 0 auto 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .progress-box h3 { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 6px; }
+        .progress-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+        .progress-track { width: 100%; height: 6px; background: var(--border-light); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.4s; border-radius: 3px; }
+        .progress-percent { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed; bottom: 30px; right: 30px;
+            background: var(--text-primary); color: white;
+            padding: 14px 24px; border-radius: 10px;
+            font-size: 14px; font-weight: 500;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+            transform: translateY(100px); opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 3000; display: flex; align-items: center; gap: 10px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* ===== EBOOK PREVIEW ===== */
+        .ebook-wrapper {
+            max-width: 210mm; margin: 72px auto 60px;
+            box-shadow: 0 0 80px rgba(0,0,0,0.12);
+        }
+
+        /* ===== PRINT STYLES (used by PDF engine) ===== */
+        .pdf-page {
+            width: 210mm; min-height: 297mm;
+            background: var(--cream);
+            position: relative; overflow: hidden;
+            margin-bottom: 2px;
+        }
+
+        /* ===== COVER ===== */
+        .cover-page {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 60px 55px; min-height: 297mm;
+            background-color: #F5EDE0;
+        }
+        .cover-orn {
+            width: 80px; height: 2px; background: var(--gold-light);
+            margin-bottom: 40px; position: relative;
+        }
+        .cover-orn::before {
+            content: '✦'; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); color: var(--gold);
+            font-size: 13px; background: #F5EDE0; padding: 0 12px;
+        }
+        .cover-label {
+            font-size: 11px; font-weight: 600; letter-spacing: 4px;
+            text-transform: uppercase; color: var(--gold-dark); margin-bottom: 36px;
+        }
+        .cover-glass { width: 110px; height: 110px; margin: 0 auto 44px; }
+        .cover-glass svg { width: 100%; height: 100%; }
+        .cover-title {
+            font-family: 'Playfair Display', serif; font-size: 46px;
+            font-weight: 600; color: var(--text-primary); line-height: 1.15; margin-bottom: 8px;
+        }
+        .cover-subtitle {
+            font-family: 'Playfair Display', serif; font-size: 25px;
+            font-weight: 400; font-style: italic; color: var(--burgundy); margin-bottom: 50px;
+        }
+        .cover-line { width: 180px; height: 1px; background: var(--gold-light); margin: 0 auto 40px; }
+        .cover-author-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+        .cover-author { font-size: 14px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: var(--text-secondary); }
+        .cover-year { margin-top: 55px; font-size: 12px; color: var(--text-muted); letter-spacing: 2px; }
+        .cover-dots { margin-top: 40px; display: flex; gap: 8px; }
+        .cover-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-light); }
+        .cover-dots span:nth-child(2) { width: 8px; height: 8px; background: var(--gold); }
+
+        /* ===== CONTENT PAGE ===== */
+        .content-page {
+            padding: 44px 55px 50px; min-height: 297mm;
+            background: var(--cream); position: relative;
+        }
+
+        /* ===== CHAPTER TITLE PAGE ===== */
+        .ch-title-page {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center;
+            min-height: 297mm; padding: 60px 55px;
+            background-color: #F5EDE0;
+        }
+        .ch-num {
+            font-family: 'Playfair Display', serif; font-size: 72px;
+            font-weight: 700; color: var(--gold-light); line-height: 1; margin-bottom: 20px;
+        }
+        .ch-title-page h2 {
+            font-family: 'Playfair Display', serif; font-size: 34px;
+            font-weight: 600; color: var(--text-primary); margin-bottom: 14px;
+            max-width: 480px; line-height: 1.25;
+        }
+        .ch-desc { font-size: 14px; color: var(--text-muted); max-width: 380px; line-height: 1.6; }
+        .ch-line { width: 50px; height: 2px; background: var(--gold); margin: 24px auto 0; }
+
+        /* ===== TYPOGRAPHY ===== */
+        .content-page h3 {
+            font-family: 'Playfair Display', serif; font-size: 21px;
+            font-weight: 600; color: var(--text-primary); margin: 34px 0 14px; line-height: 1.3;
+        }
+        .content-page h3:first-child { margin-top: 0; }
+        .content-page h4 {
+            font-size: 13px; font-weight: 700; color: var(--burgundy);
+            margin: 24px 0 10px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .content-page p { margin-bottom: 14px; color: var(--text-secondary); text-align: justify; hyphens: auto; }
+        .intro-text {
+            font-size: 15.5px; line-height: 1.8; color: var(--text-primary);
+            font-style: italic; border-left: 3px solid var(--gold);
+            padding-left: 18px; margin: 0 0 26px;
+        }
+        .content-page ul, .content-page ol { margin: 10px 0 18px 18px; color: var(--text-secondary); }
+        .content-page li { margin-bottom: 7px; padding-left: 4px; }
+        .content-page li strong { color: var(--text-primary); }
+
+        /* ===== TOC ===== */
+        .toc-page { padding: 50px 55px; min-height: 297mm; background: var(--cream); }
+        .toc-page h2 {
+            font-family: 'Playfair Display', serif; font-size: 26px;
+            font-weight: 600; color: var(--text-primary); margin-bottom: 6px;
+        }
+        .toc-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 34px; }
+        .toc-list { list-style: none; }
+        .toc-item {
+            display: flex; align-items: baseline; padding: 13px 0;
+            border-bottom: 1px solid var(--border-light); gap: 14px;
+        }
+        .toc-cn { font-size: 11px; font-weight: 600; color: var(--gold-dark); min-width: 62px; }
+        .toc-ct { font-size: 14.5px; font-weight: 500; color: var(--text-primary); flex: 1; }
+        .toc-sub-item { padding: 6px 0 6px 76px; font-size: 13px; color: var(--text-secondary); }
+
+        /* ===== BOXES ===== */
+        .gold-box {
+            background-color: #F9F5ED; border: 1px solid var(--border-gold);
+            border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0;
+            padding: 20px 24px; margin: 22px 0;
+        }
+        .gold-box .bx-t {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 2px; color: var(--gold-dark); margin-bottom: 8px;
+        }
+        .gold-box p { margin-bottom: 6px; font-size: 13.5px; }
+        .gold-box p:last-child { margin-bottom: 0; }
+
+        .red-box {
+            background-color: #FDF5F6; border: 1px solid rgba(114,47,55,0.12);
+            border-left: 4px solid var(--burgundy); border-radius: 0 10px 10px 0;
+            padding: 20px 24px; margin: 22px 0;
+        }
+        .red-box .bx-t {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 2px; color: var(--burgundy); margin-bottom: 8px;
+        }
+        .red-box p { margin-bottom: 6px; font-size: 13.5px; }
+        .red-box p:last-child { margin-bottom: 0; }
+
+        /* ===== TABLE ===== */
+        .wt {
+            width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 12.5px;
+        }
+        .wt thead th {
+            background-color: var(--burgundy); color: white;
+            padding: 10px 14px; text-align: left;
+            font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .wt thead th:first-child { border-radius: 8px 0 0 0; }
+        .wt thead th:last-child { border-radius: 0 8px 0 0; }
+        .wt tbody td {
+            padding: 9px 14px; border-bottom: 1px solid var(--border-light);
+            color: var(--text-secondary); vertical-align: top;
+        }
+        .wt tbody tr:nth-child(even) { background-color: rgba(200,169,110,0.04); }
+        .wt tbody tr:last-child td { border-bottom: none; }
+        .wt tbody tr:last-child td:first-child { border-radius: 0 0 0 8px; }
+        .wt tbody tr:last-child td:last-child { border-radius: 0 0 8px 0; }
+
+        /* ===== STEPS ===== */
+        .steps { margin: 20px 0; }
+        .step { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-start; }
+        .step-n {
+            width: 32px; height: 32px; min-width: 32px;
+            background-color: var(--burgundy); color: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; margin-top: 1px;
+        }
+        .step-c h5 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+        .step-c p { font-size: 13.5px; margin-bottom: 0; }
+
+        /* ===== TWO COL ===== */
+        .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+        .col-card {
+            background: var(--warm-white); border: 1px solid var(--border-light);
+            border-radius: 10px; padding: 18px 20px;
+        }
+        .col-card h5 {
+            font-size: 12px; font-weight: 700; color: var(--burgundy);
+            margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .col-card ul { list-style: none; margin: 0; }
+        .col-card li {
+            font-size: 12.5px; color: var(--text-secondary);
+            padding: 3px 0 3px 14px; position: relative;
+        }
+        .col-card li::before { content: '•'; position: absolute; left: 0; color: var(--gold); font-weight: bold; }
+
+        /* ===== QUOTE ===== */
+        .wq { text-align: center; padding: 32px 20px; margin: 30px 0; position: relative; }
+        .wq::before {
+            content: '"'; font-family: 'Playfair Display', serif; font-size: 72px;
+            color: var(--gold-light); position: absolute; top: -8px;
+            left: 50%; transform: translateX(-50%); line-height: 1;
+        }
+        .wq p {
+            font-family: 'Playfair Display', serif; font-size: 17px;
+            font-style: italic; color: var(--text-primary);
+            text-align: center; max-width: 420px; margin: 0 auto 10px; line-height: 1.6;
+        }
+        .wq cite {
+            font-family: 'Inter', sans-serif; font-size: 11px;
+            font-style: normal; color: var(--text-muted); letter-spacing: 1px;
+        }
+
+        /* ===== SCALE BAR ===== */
+        .scale-bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; margin: 14px 0; font-size: 9px; font-weight: 600; }
+        .scale-bar div { display: flex; align-items: center; justify-content: center; color: white; }
+
+        /* ===== FINAL PAGE ===== */
+        .final-page {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center;
+            min-height: 297mm; padding: 80px 55px;
+            background-color: #F5EDE0;
+        }
+        .final-orn {
+            width: 60px; height: 2px; background: var(--gold-light);
+            margin-bottom: 36px; position: relative;
+        }
+        .final-orn::before {
+            content: '✦'; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); color: var(--gold);
+            font-size: 11px; background: #F5EDE0; padding: 0 10px;
+        }
+        .final-page h2 { font-family: 'Playfair Display', serif; font-size: 30px; margin-bottom: 18px; }
+        .final-page p { font-size: 14px; color: var(--text-muted); max-width: 380px; line-height: 1.7; }
+
+        /* ===== RESPONSIVE PREVIEW ===== */
+        @media (max-width: 800px) {
+            .download-bar { padding: 10px 14px; }
+            .bar-info small { display: none; }
+            .pdf-page { width: 100% !important; min-height: auto !important; }
+            .cover-page, .ch-title-page, .content-page, .toc-page, .final-page { padding: 30px 24px; }
+            .cover-title { font-size: 30px; }
+            .cover-subtitle { font-size: 19px; }
+            .twocol { grid-template-columns: 1fr; }
+            .ch-num { font-size: 50px; }
+            .ch-title-page h2 { font-size: 24px; }
+        }
+
+        @media print { .download-bar, .progress-overlay, .toast { display: none !important; } }
+    </style>
+</head>
+<body>
+
+<!-- DOWNLOAD BAR -->
+<div class="download-bar" id="downloadBar">
+    <div class="bar-info">
+        <div class="bar-icon">🍷</div>
+        <div>
+            <span>Análisis Sensorial del Vino</span>
+            <small>Jose Guerrero — Guía completa · 10 capítulos</small>
+        </div>
+    </div>
+    <button class="btn-download" id="btnDL" onclick="downloadPDF()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar PDF
+    </button>
+</div>
+
+<!-- PROGRESS OVERLAY -->
+<div class="progress-overlay" id="progressOverlay">
+    <div class="progress-box">
+        <div class="spinner"></div>
+        <h3>Generando tu PDF</h3>
+        <p>Capturando las páginas del ebook...</p>
+        <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+        <div class="progress-percent" id="progText">0%</div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span id="toastMsg">PDF descargado</span>
+</div>
+
+<!-- ===== EBOOK PAGES ===== -->
+<div class="ebook-wrapper" id="ebookWrapper">
+
+    <!-- PORTADA -->
+    <div class="pdf-page cover-page" data-page="1">
+        <div class="cover-orn"></div>
+        <div class="cover-label">Guía Completa</div>
+        <div class="cover-glass">
+            <svg viewBox="0 0 120 120" fill="none">
+                <ellipse cx="60" cy="95" rx="32" ry="7" fill="rgba(200,169,110,0.13)"/>
+                <path d="M42 84 C42 84 40 46 44 31 C46 23 51 19 60 19 C69 19 74 23 76 31 C80 46 78 84 78 84" stroke="#C8A96E" stroke-width="1.5" fill="none"/>
+                <path d="M42 84 C42 84 40 46 44 31 C46 23 51 19 60 19 C69 19 74 23 76 31 C80 46 78 84 78 84" fill="#722F37" fill-opacity="0.25"/>
+                <ellipse cx="60" cy="19" rx="18" ry="5.5" stroke="#C8A96E" stroke-width="1.5" fill="#722F37" fill-opacity="0.15"/>
+                <path d="M78 39 C82 41 87 49 87 54 C87 59 82 61 80 57" stroke="#C8A96E" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+        <h1 class="cover-title">Análisis Sensorial<br>del Vino</h1>
+        <p class="cover-subtitle">El arte de descifrar cada copa</p>
+        <div class="cover-line"></div>
+        <div class="cover-author-label">Autor</div>
+        <div class="cover-author">Jose Guerrero</div>
+        <div class="cover-year">Primera Edición — 2025</div>
+        <div class="cover-dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- ÍNDICE -->
+    <div class="pdf-page toc-page" data-page="2">
+        <h2>Índice de Contenidos</h2>
+        <p class="toc-sub">Recorrido completo por el mundo del análisis sensorial vitivinícola</p>
+        <ul class="toc-list">
+            <li class="toc-item"><span class="toc-cn">Cap. 01</span><span class="toc-ct">Introducción al Análisis Sensorial</span></li>
+            <li class="toc-sub-item">1.1 ¿Qué es el análisis sensorial? · 1.2 Historia y evolución · 1.3 Importancia en la industria</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 02</span><span class="toc-ct">Los Sentidos y el Vino</span></li>
+            <li class="toc-sub-item">2.1 La vista · 2.2 El olfato · 2.3 El gusto · 2.4 El tacto</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 03</span><span class="toc-ct">Fase Visual</span></li>
+            <li class="toc-sub-item">3.1 Color y matices · 3.2 Intensidad y ribete · 3.3 Lágrimas y viscosidad</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 04</span><span class="toc-ct">Fase Olfativa</span></li>
+            <li class="toc-sub-item">4.1 El aroma en el vino · 4.2 Familias aromáticas · 4.3 Defectos olfativos</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 05</span><span class="toc-ct">Fase Gustativa</span></li>
+            <li class="toc-sub-item">5.1 Sabores básicos · 5.2 Estructura · 5.3 Cuerpo y persistencia</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 06</span><span class="toc-ct">Metodología de Cata</span></li>
+            <li class="toc-sub-item">6.1 Preparación · 6.2 La ficha de cata · 6.3 Escalas de valoración</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 07</span><span class="toc-ct">Escalas de Puntuación</span></li>
+            <li class="toc-sub-item">7.1 Sistema 100 puntos · 7.2 Sistema OIV 20 puntos · 7.3 Otros sistemas</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 08</span><span class="toc-ct">Variedades y Perfiles Sensoriales</span></li>
+            <li class="toc-sub-item">8.1 Uvas blancas · 8.2 Uvas tintas · 8.3 El impacto del terruño</li>
+            <li class="toc-item"><span class="toc-cn">Cap. 09</span><span class="toc-ct">El Maridaje Sensorial</span></li>
+            <li class="toc-item"><span class="toc-cn">Cap. 10</span><span class="toc-ct">El Futuro del Análisis Sensorial</span></li>
+        </ul>
+    </div>
+
+    <!-- CAP 1 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="3">
+        <div class="ch-num">01</div>
+        <h2>Introducción al Análisis Sensorial</h2>
+        <p class="ch-desc">Los fundamentos de una disciplina que transforma la percepción en conocimiento</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 1 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="4">
+        <p class="intro-text">El análisis sensorial del vino es mucho más que beber y opinar. Es una metodología científica rigurosa que permite evaluar, medir e interpretar las características perceptibles de un vino a través de los sentidos.</p>
+        <h3>1.1 ¿Qué es el análisis sensorial?</h3>
+        <p>El análisis sensorial se define como la disciplina científica utilizada para evocar, medir, analizar e interpretar las reacciones a las características de los alimentos y bebidas tal como son percibidas por los sentidos de la vista, el olfato, el gusto y el tacto. Aplicado al vino, constituye la herramienta fundamental para comprender su identidad, calidad y evolución.</p>
+        <p>A diferencia de la preferencia personal —que es subjetiva y no transferible— el análisis sensorial busca establecer criterios objetivos, repetibles y compartibles entre distintos evaluadores. No se trata de decir si un vino "gusta" o no, sino de describir con precisión qué tiene, cómo lo tiene y en qué medida.</p>
+        <p>Esta distinción es crucial: un profesional puede reconocer que un vino es técnicamente impecable sin que necesariamente coincida con sus preferencias personales. De igual modo, un vino que resulte agradable para un consumidor ocasional puede presentar defectos técnicos evidentes ante un panel entrenado.</p>
+        <div class="gold-box">
+            <div class="bx-t">Definición formal</div>
+            <p>Según la Organización Internacional de la Viña y el Vino (OIV), el análisis sensorial es «el examen de las propiedades organolépticas de un producto por medio de los órganos de los sentidos». Es una disciplina a caballo entre la ciencia y el arte.</p>
+        </div>
+        <h3>1.2 Historia y evolución</h3>
+        <p>El interés por evaluar las cualidades del vino acompaña a la civilización vinícola desde sus orígenes. Los egipcios ya realizaban clasificaciones según calidad, y los romanos desarrollaron sistemas de puntuación rudimentarios. Sin embargo, fue en el siglo XX cuando adquirió rigor científico.</p>
+        <h4>Hitos fundamentales</h4>
+        <ul>
+            <li><strong>1940s:</strong> La industria alimentaria estadounidense desarrolla pruebas sensoriales estandarizadas durante la Segunda Guerra Mundial.</li>
+            <li><strong>1963:</strong> Se funda en Japón la primera sociedad científica dedicada exclusivamente al análisis sensorial.</li>
+            <li><strong>1970s:</strong> La Universidad de California en Davis integra el análisis sensorial en sus programas de enología.</li>
+            <li><strong>1980s:</strong> La OIV publica sus primeras normas sobre análisis sensorial del vino.</li>
+            <li><strong>2000s:</strong> La neurociencia comienza a desentrañar los mecanismos cerebrales de la percepción del vino.</li>
+            <li><strong>2010s–presente:</strong> La inteligencia artificial complementa la evaluación humana, sin reemplazarla.</li>
+        </ul>
+        <h3>1.3 Importancia en la industria vinícola</h3>
+        <p>El análisis sensorial cumple funciones esenciales en todos los eslabones de la cadena vinícola. Desde la viña hasta la copa del consumidor, constituye el lenguaje común que permite tomar decisiones informadas.</p>
+        <div class="twocol">
+            <div class="col-card">
+                <h5>En la bodega</h5>
+                <ul>
+                    <li>Seguimiento de la evolución durante la crianza</li>
+                    <li>Detección precoz de defectos</li>
+                    <li>Decisiones sobre coupage y ensamblaje</li>
+                    <li>Momento óptimo de embotellado</li>
+                    <li>Control de calidad de lotes</li>
+                </ul>
+            </div>
+            <div class="col-card">
+                <h5>En el mercado</h5>
+                <ul>
+                    <li>Posicionamiento de marcas</li>
+                    <li>Notas de cata para consumidores</li>
+                    <li>Adaptación a mercados específicos</li>
+                    <li>Concursos y guías internacionales</li>
+                    <li>Comunicación de la identidad del vino</li>
+                </ul>
+            </div>
+        </div>
+        <div class="wq">
+            <p>El vino es la única obra de arte que se puede beber. Y el análisis sensorial es el vocabulario que nos permite apreciarla plenamente.</p>
+            <cite>— Inspirado en Emile Peynaud</cite>
+        </div>
+    </div>
+
+    <!-- CAP 2 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="5">
+        <div class="ch-num">02</div>
+        <h2>Los Sentidos y el Vino</h2>
+        <p class="ch-desc">Cómo nuestros órganos sensoriales interpretan la complejidad del vino</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 2 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="6">
+        <p class="intro-text">Nuestro cuerpo es un instrumento de medida extraordinario. En la cata del vino intervienen cuatro sentidos principales —vista, olfato, gusto y tacto— que trabajan de forma coordinada para construir una percepción multisensorial completa.</p>
+        <h3>2.1 La vista: el primer contacto</h3>
+        <p>La vista es el primer sentido que entra en juego. Aunque no permite determinar la calidad, proporciona información valiosa sobre la edad, el estado de conservación, el grado alcohólico aproximado y la intensidad extractiva. La percepción visual se realiza sobre un fondo blanco, inclinando la copa a unos 45 grados.</p>
+        <p>El ojo humano distingue miles de matices cromáticos, pero en el vino nos limitamos a tres grandes familias: los amarillos (blancos), los rubíes y granates (tintos) y los rosados. Cada matiz cuenta una historia sobre la evolución y elaboración del vino.</p>
+        <div class="gold-box">
+            <div class="bx-t">Dato científico</div>
+            <p>El color del vino procede de los antocianos (tintos) y de los flavonoles y carotenoides (blancos). Estos compuestos evolucionan con el tiempo: los antocianos jóvenes son rojo-violáceos y al polimerizarse se transforman en tonos más anaranjados y tejas. Este proceso es irreversible y constituye uno de los mejores indicadores de la edad de un vino tinto.</p>
+        </div>
+        <h3>2.2 El olfato: la puerta de los aromas</h3>
+        <p>El sentido del olfato es el más importante en la cata, responsable de aproximadamente el 80% de lo que llamamos "sabor". El epitelio olfativo humano contiene unos 10 millones de neuronas receptoras, capaces de distinguir más de un billón de estímulos olfativos diferentes.</p>
+        <p>En la cata, el olfato actúa en dos vías:</p>
+        <ul>
+            <li><strong>Vía nasal directa (olfato orto nasal):</strong> Percibimos los aromas al acercar la copa a la nariz, sin haber probado el vino. Revela los aromas más volátiles.</li>
+            <li><strong>Vía retronasal (olfato retro nasal):</strong> Cuando el vino está en la boca, los compuestos volátiles ascienden por la faringe hasta el epitelio olfativo. Aporta los aromas más complejos y persistentes.</li>
+        </ul>
+        <h3>2.3 El gusto: la percepción en el paladar</h3>
+        <p>El sentido del gusto reconoce solo cinco sabores básicos: dulce, ácido, amargo, salado y umami. En el vino, los cuatro primeros tienen relevancia directa. Las papilas gustativas se distribuyen por toda la lengua, contrariamente al mito del "mapa de la lengua".</p>
+        <div class="twocol">
+            <div class="col-card">
+                <h5>Sabores en el vino</h5>
+                <ul>
+                    <li><strong>Dulce:</strong> Azúcares residuales, glicerol, alcohol</li>
+                    <li><strong>Ácido:</strong> Tartárico, málico, láctico, cítrico</li>
+                    <li><strong>Amargo:</strong> Taninos de semilla, piel, madera</li>
+                    <li><strong>Salado:</strong> Sodio, minerales del suelo (sutil)</li>
+                </ul>
+            </div>
+            <div class="col-card">
+                <h5>Super-catadores</h5>
+                <ul>
+                    <li>El 25% de la población tiene papilas abundantes</li>
+                    <li>Perciben con mayor intensidad, especialmente el amargo</li>
+                    <li>No siempre son los mejores catadores</li>
+                    <li>La capacidad descriptiva importa más que la sensibilidad pura</li>
+                </ul>
+            </div>
+        </div>
+        <h3>2.4 El tacto: textura y cuerpo</h3>
+        <p>El sentido del tacto en la cata se refiere a la percepción dentro de la cavidad bucal. La textura depende del alcohol y glicerol (viscosidad), la astringencia de los taninos, la temperatura, el efervescente y la sensación de peso en la lengua.</p>
+        <div class="red-box">
+            <div class="bx-t">La sinestesia del vino</div>
+            <p>Cuando catamos, nuestro cerebro integra información visual, olfativa, gustativa y táctil simultáneamente. Por eso hablamos de vinos "sedosos", "aterciopelados" o "crujientes": nuestro lenguaje mezcla sentidos porque así funciona nuestra percepción. Este fenómeno se denomina sinestesia.</p>
+        </div>
+    </div>
+
+    <!-- CAP 3 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="7">
+        <div class="ch-num">03</div>
+        <h2>Fase Visual</h2>
+        <p class="ch-desc">La lectura cromática del vino: lo que los ojos revelan antes de oler o probar</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 3 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="8">
+        <p class="intro-text">La fase visual es el primer paso de toda cata profesional. Aunque no determina la calidad, ofrece pistas fundamentales sobre la identidad del vino.</p>
+        <h3>3.1 Color y sus matices</h3>
+        <p>El color es el resultado de múltiples factores: variedad, maduración, tiempo de maceración, tipo de elaboración, edad y almacenamiento. Cada matiz cromático es un dato que el catador registra e interpreta.</p>
+        <h4>Vinos blancos</h4>
+        <p>Los blancos jóvenes presentan tonalidades del amarillo pajizo al amarillo verdoso. Con la evolución se doran y pueden adquirir matices ambarinos. Los tonos pardos sugieren oxidación excesiva.</p>
+        <table class="wt">
+            <thead><tr><th>Tonalidad</th><th>Interpretación</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Amarillo pajizo</strong></td><td>Joven, sin barrica</td><td>Albariño, Sauvignon Blanc</td></tr>
+                <tr><td><strong>Amarillo verdoso</strong></td><td>Muy joven, vendimia temprana</td><td>Vinho Verde, Riesling joven</td></tr>
+                <tr><td><strong>Amarillo dorado</strong></td><td>Crianza, madurez, barrica</td><td>Chardonnay con madera</td></tr>
+                <tr><td><strong>Ambarino / Topacio</strong></td><td>Evolución avanzada</td><td>Jerez amontillado</td></tr>
+            </tbody>
+        </table>
+        <h4>Vinos tintos</h4>
+        <p>Los tintos jóvenes muestran colores violáceos y rojos intensos. Con el tiempo evolucionan hacia rubíes, granates y finalmente tejas. Esta evolución es uno de los indicadores más fiables de la edad.</p>
+        <table class="wt">
+            <thead><tr><th>Tonalidad</th><th>Interpretación</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Rojo violáceo</strong></td><td>Muy joven (1-2 años)</td><td>Tempranillo joven, Malbec</td></tr>
+                <tr><td><strong>Rojo rubí</strong></td><td>Joven con evolución</td><td>Rioja Crianza, Pinot Noir</td></tr>
+                <tr><td><strong>Granate</strong></td><td>Reserva o Gran Reserva</td><td>Rioja Reserva, Bordeaux 10 años</td></tr>
+                <tr><td><strong>Teja / Ladrillo</strong></td><td>Evolución avanzada</td><td>Gran Reserva antigua, Nebbiolo</td></tr>
+            </tbody>
+        </table>
+        <h3>3.2 Intensidad, tonalidad y ribete</h3>
+        <ul>
+            <li><strong>Intensidad cromática:</strong> De "pálida" a "oscura". Una intensidad elevada sugiere alta concentración de antocianos. No indica necesariamente mayor calidad.</li>
+            <li><strong>Tonalidad dominante:</strong> El matiz principal (violáceo, rubí, granate en tintos; pajizo, dorado, ambarino en blancos).</li>
+            <li><strong>Ribete:</strong> El color del borde del vino con la copa inclinada. En tintos jóvenes es violáceo; en evolucionados, granate o teja mientras el centro se mantiene oscuro.</li>
+        </ul>
+        <h3>3.3 Lágrimas, piernas y viscosidad</h3>
+        <p>Al girar la copa, el vino forma lágrimas que descienden por las paredes. Este fenómeno está relacionado con la tensión superficial y la evaporación del alcohol. Más alcohol y glicerol generan lágrimas más densas y lentas. Las lágrimas no indican calidad: informan sobre el grado alcohólico y la viscosidad.</p>
+        <div class="gold-box">
+            <div class="bx-t">Consejo práctico</div>
+            <p>Usa siempre una copa transparente e incolora con fondo blanco debajo. La iluminación debe ser neutra, preferiblemente luz natural. Evita catas bajo luz fluorescente, que distorsiona los colores.</p>
+        </div>
+    </div>
+
+    <!-- CAP 4 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="9">
+        <div class="ch-num">04</div>
+        <h2>Fase Olfativa</h2>
+        <p class="ch-desc">El universo aromático del vino: clasificar, identificar y describir con precisión</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 4 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="10">
+        <p class="intro-text">La fase olfativa es el corazón del análisis sensorial. Aquí el catador despliega su memoria aromática, su capacidad descriptiva y su poder de discriminación para traducir en palabras un mundo de moléculas volátiles.</p>
+        <h3>4.1 El aroma en el vino</h3>
+        <p>Los aromas proceden de cientos de compuestos químicos volátiles en concentraciones que varían desde miligramos hasta nanogramos por litro. Algunos están en la uva; otros se forman durante la fermentación; un tercer grupo se desarrolla en la crianza.</p>
+        <div class="steps">
+            <div class="step"><div class="step-n">1</div><div class="step-c"><h5>Aromas primarios (variedadles)</h5><p>Proceden directamente de la uva. Son los más reconocibles y se perciben sobre todo en vinos jóvenes. Ejemplos: el Moscatel aromático, el Sauvignon Blanc herbáceo, el Tempranillo frutal.</p></div></div>
+            <div class="step"><div class="step-n">2</div><div class="step-c"><h5>Aromas secundarios (fermentativos)</h5><p>Se generan durante la fermentación alcohólica y maloláctica. Incluyen notas de panadería, levadura, mantequilla (diacetil), yogur y plátano (acetato de isoamilo).</p></div></div>
+            <div class="step"><div class="step-n">3</div><div class="step-c"><h5>Aromas terciarios (de crianza)</h5><p>Se desarrollan durante la crianza en barrica o botella. Incluyen vainilla, tostado, cacao, tabaco, especias, cuero, trufa y bajo bosque. Son los más complejos y elegantes.</p></div></div>
+        </div>
+        <h3>4.2 Familias aromáticas</h3>
+        <table class="wt">
+            <thead><tr><th>Familia</th><th>Descriptors</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Frutal</strong></td><td>Cereza, frambuesa, ciruela, cítricos, piña</td><td>Pinot Noir (cereza)</td></tr>
+                <tr><td><strong>Floral</strong></td><td>Rosa, jazmín, violeta, acacia, azahar</td><td>Gewürztraminer (rosa)</td></tr>
+                <tr><td><strong>Especiada</strong></td><td>Pimienta, canela, clavo, jengibre, anís</td><td>Grenache (pimienta)</td></tr>
+                <tr><td><strong>Balsámica</strong></td><td>Incienso, resina, eucalipto, mentol</td><td>Cabernet (eucalipto)</td></tr>
+                <tr><td><strong>Empírea / Tostada</strong></td><td>Vainilla, tostado, cacao, café, caramelo</td><td>Chardonnay barrica</td></tr>
+                <tr><td><strong>Herbácea</strong></td><td>Hierba cortada, espárrago, pimiento verde</td><td>Sauvignon Blanc</td></tr>
+                <tr><td><strong>Animal</strong></td><td>Cuero, pieles, caza, almizcle</td><td>Barolo añejo</td></tr>
+                <tr><td><strong>Bajo bosque</strong></td><td>Setas, humus, tierra mojada, trufa</td><td>Burgundy antiguo</td></tr>
+                <tr><td><strong>Láctea</strong></td><td>Mantequilla, crema, yogur, queso</td><td>Champagne</td></tr>
+                <tr><td><strong>Mineral</strong></td><td>Piedra mojada, tiza, sílex, salinidad</td><td>Chablis (tiza)</td></tr>
+            </tbody>
+        </table>
+        <h3>4.3 Defectos olfativos</h3>
+        <div class="red-box">
+            <div class="bx-t">Principales defectos</div>
+            <p><strong>TCA (corcho):</strong> Olor a corcho húmedo, cartón mojado. Detectable a 2-4 ng/L. Afecta 3-8% de las botellas.</p>
+            <p><strong>Reducción:</strong> Caucho, ajo, col, huevo podrido. Exceso de azufre o condiciones anaeróbicas. A menudo corrige con aireación.</p>
+            <p><strong>Oxidación:</strong> Manzana pasada, nuez, rancio. El oxígeno destruye aromas frutales. Irreversible.</p>
+            <p><strong>Brettanomyces:</strong> Establo, sudor de caballo, curtido. Levaduras salvajes. Tolerable en niveles bajos.</p>
+            <p><strong>VA (ácido volátil):</strong> Vinagre, esmalte de uñas. Bacterias acéticas. Defectuoso a partir de 0.9 g/L.</p>
+        </div>
+    </div>
+
+    <!-- CAP 5 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="11">
+        <div class="ch-num">05</div>
+        <h2>Fase Gustativa</h2>
+        <p class="ch-desc">El vino en boca: estructura, equilibrio, cuerpo y la huella que deja</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 5 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="12">
+        <p class="intro-text">La fase gustativa es el momento de la verdad. El vino entra en contacto con la cavidad bucal y despliega toda su complejidad: sabores, texturas, estructura y persistencia.</p>
+        <h3>5.1 Sabores básicos y su interacción</h3>
+        <p>En boca se activan los cinco sabores básicos con distinta intensidad. La interacción entre ellos determina el equilibrio gustativo, pilar de la calidad.</p>
+        <ul>
+            <li><strong>Dulce:</strong> Azúcares residuales que no fermentaron. También el glicerol y el alcohol aportan dulzor táctil. Los vinos secos tienen menos de 4 g/L pero pueden parecer ligeramente dulces por el glicerol.</li>
+            <li><strong>Ácido:</strong> Elemento de frescura. Los ácidos principales: tartárico (3-7 g/L), málico (0-4 g/L) y láctico (1-4 g/L). Da vivacidad, longitud y capacidad de envejecimiento.</li>
+            <li><strong>Amargo:</strong> En tintos procede de los taninos, especialmente de semilla. En niveles moderados aporta complejidad; en exceso, resulta desagradable.</li>
+            <li><strong>Salado:</strong> Generalmente sutil, se percibe en vinos de suelos salinos o cercanos al mar. Puede ser un factor de complejidad muy apreciado.</li>
+        </ul>
+        <h3>5.2 Estructura: acidez, taninos y alcohol</h3>
+        <p>La estructura es el esqueleto que sostiene todos los componentes. Se compone de tres pilares cuyo equilibrio determina la armonía.</p>
+        <div class="twocol">
+            <div class="col-card">
+                <h5>Acidez</h5>
+                <ul>
+                    <li>Aporta frescura y vivacidad</li>
+                    <li>Protege de la oxidación</li>
+                    <li>Facilita la longevidad</li>
+                    <li>Equilibra dulzor y alcohol</li>
+                    <li>Baja: vino "plano"</li>
+                    <li>Alta: vino "verde"</li>
+                </ul>
+            </div>
+            <div class="col-card">
+                <h5>Taninos</h5>
+                <ul>
+                    <li>Solo en tintos (y algunos blancos)</li>
+                    <li>Piel, pepitas y madera</li>
+                    <li>Responsables de la astringencia</li>
+                    <li>Facilitan el envejecimiento</li>
+                    <li>Jóvenes: ásperos</li>
+                    <li>Evolvedos: sedosos, fundidos</li>
+                </ul>
+            </div>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">El papel del alcohol</div>
+            <p>El alcohol etílico (11-15% vol.) es el componente mayoritario tras el agua. Aporta cuerpo, calor, viscosidad y potencia aromática. Un exceso desequilibra el vino, haciéndolo "caliente" o "ardiente". El equilibrio ideal es aquel en que el alcohol no se percibe aislado sino integrado.</p>
+        </div>
+        <h3>5.3 Cuerpo, volumen y persistencia</h3>
+        <ul>
+            <li><strong>Cuerpo:</strong> Sensación de peso o densidad en boca. Se compara con agua (ligero), leche (medio) o aceite (pleno). Depende del alcohol, polifenoles y extractos secos.</li>
+            <li><strong>Volumen:</strong> Sensación de expansión del vino en la boca, cómo "llena" las diferentes zonas. Un vino con volumen tiene presencia en toda la cavidad bucal.</li>
+            <li><strong>Persistencia aromática (caudalía):</strong> Duración de las sensaciones tras tragar o escupir. Menos de 4s = corta; 4-8s = media; 8-12s = larga; más de 12s = muy larga. Los grandes vinos superan los 20 segundos. Es un indicador directo de calidad.</li>
+        </ul>
+        <div class="red-box">
+            <div class="bx-t">La regla de oro del equilibrio</div>
+            <p>Un vino equilibrado es aquel en que ningún componente domina de forma desagradable. En un tinto, la acidez debe estar en proporción con los taninos y el alcohol. En un blanco, la acidez debe equilibrar el alcohol y el dulzor. El equilibrio no es matemático: depende del estilo del vino.</p>
+        </div>
+    </div>
+
+    <!-- CAP 6 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="13">
+        <div class="ch-num">06</div>
+        <h2>Metodología de Cata</h2>
+        <p class="ch-desc">El protocolo profesional: condiciones, secuencia y rigor en cada paso</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 6 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="14">
+        <p class="intro-text">Catar no es improvisar. Existe un protocolo establecido que garantiza que la evaluación se realiza en condiciones óptimas, minimizando variables externas.</p>
+        <h3>6.1 Preparación y condiciones</h3>
+        <h4>Condiciones ambientales</h4>
+        <ul>
+            <li><strong>Iluminación:</strong> Luz natural o blanca neutra, nunca coloreada. Intensidad suficiente para apreciar matices cromáticos.</li>
+            <li><strong>Temperatura ambiente:</strong> Entre 18°C y 22°C. Ni frío (anestesia papilas) ni calor excesivo (fatiga sensorial).</li>
+            <li><strong>Ausencia de olores:</strong> Sin perfumes, alimentos, tabaco ni productos de limpieza. Es la causa más frecuente de interferencia.</li>
+            <li><strong>Silencio:</strong> El ruido interfiere con la concentración, esencial para una cata precisa.</li>
+            <li><strong>Fondo blanco:</strong> Superficie blanca bajo las copas para evaluar la fase visual.</li>
+        </ul>
+        <h4>Temperatura de servicio</h4>
+        <table class="wt">
+            <thead><tr><th>Tipo de vino</th><th>Temperatura ideal</th></tr></thead>
+            <tbody>
+                <tr><td>Espumosos jóvenes</td><td>6 – 8 °C</td></tr>
+                <tr><td>Blancos jóvenes y ligeros</td><td>8 – 10 °C</td></tr>
+                <tr><td>Blancos con cuerpo / barrica</td><td>10 – 12 °C</td></tr>
+                <tr><td>Tintos jóvenes</td><td>14 – 16 °C</td></tr>
+                <tr><td>Tintos de crianza</td><td>16 – 18 °C</td></tr>
+                <tr><td>Tintos de gran guarda</td><td>17 – 19 °C</td></tr>
+                <tr><td>Vinos dulces</td><td>8 – 10 °C</td></tr>
+            </tbody>
+        </table>
+        <h3>6.2 La ficha de cata</h3>
+        <p>Documento donde el catador registra sus observaciones de forma estructurada. La mayoría incluye:</p>
+        <div class="steps">
+            <div class="step"><div class="step-n">1</div><div class="step-c"><h5>Cabecera</h5><p>Nombre, bodega, añada, DO, variedad, grado alcohólico, precio, fecha, catador.</p></div></div>
+            <div class="step"><div class="step-n">2</div><div class="step-c"><h5>Fase visual</h5><p>Color, intensidad, tonalidad, ribete, lágrimas. Vocabulario estandarizado y escalas predefinidas.</p></div></div>
+            <div class="step"><div class="step-n">3</div><div class="step-c"><h5>Fase olfativa</h5><p>Intensidad, familias detectadas, descriptors específicos, complejidad, defectos.</p></div></div>
+            <div class="step"><div class="step-n">4</div><div class="step-c"><h5>Fase gustativa</h5><p>Ataque, medio de boca, final. Acidez, taninos, dulzor, cuerpo, equilibrio, persistencia.</p></div></div>
+            <div class="step"><div class="step-n">5</div><div class="step-c"><h5>Valoración global</h5><p>Puntuación, juicio crítico, potencial de guarda, observaciones.</p></div></div>
+        </div>
+        <h3>6.3 Escalas de valoración</h3>
+        <ul>
+            <li><strong>Escala descriptiva:</strong> Sin puntuación numérica. Solo palabras. Usada por Jancis Robinson.</li>
+            <li><strong>Escala de 5 puntos:</strong> Cada parámetro de 1 (deficiente) a 5 (excelente). Sencilla y rápida.</li>
+            <li><strong>Escala de 20 puntos (OIV):</strong> Sistema oficial, muy extendido en Europa. Desglosa por fases.</li>
+            <li><strong>Escala de 100 puntos:</strong> Popularizada por Robert Parker. La más conocida por el consumidor.</li>
+        </ul>
+    </div>
+
+    <!-- CAP 7 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="15">
+        <div class="ch-num">07</div>
+        <h2>Escalas de Puntuación</h2>
+        <p class="ch-desc">De la OIV a Parker: los sistemas que cuantifican la excelencia</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 7 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="16">
+        <p class="intro-text">La puntuación es la síntesis numérica de la cata. Transforma una experiencia compleja en un valor comparable. Pero cada sistema tiene su filosofía y sus limitaciones.</p>
+        <h3>7.1 Sistema de 100 puntos</h3>
+        <p>El más extendido internacionalmente, popularizado por Robert Parker en los años 1980 y adoptado por Wine Spectator, Wine Advocate y Wine Enthusiast.</p>
+        <table class="wt">
+            <thead><tr><th>Rango</th><th>Calificación</th><th>Descripción</th></tr></thead>
+            <tbody>
+                <tr><td><strong>98 – 100</strong></td><td>Extraordinario</td><td>Complejidad y profundidad prodigiosas</td></tr>
+                <tr><td><strong>94 – 97</strong></td><td>Excelente</td><td>Sobresaliente, con personalidad definida</td></tr>
+                <tr><td><strong>90 – 93</strong></td><td>Muy bueno</td><td>Alta calidad, recomendable sin reservas</td></tr>
+                <tr><td><strong>87 – 89</strong></td><td>Bueno</td><td>Correcto y bien hecho, sobre la media</td></tr>
+                <tr><td><strong>83 – 86</strong></td><td>Aceptable</td><td>Sin defectos pero sin complejidad</td></tr>
+                <tr><td><strong>80 – 82</strong></td><td>Correcto</td><td>Simple pero sin fallos evidentes</td></tr>
+                <tr><td><strong>&lt; 80</strong></td><td>Deficiente</td><td>Defectos o carencias notorias</td></tr>
+            </tbody>
+        </table>
+        <div class="scale-bar">
+            <div style="width:20%;background:#dc2626">Deficiente</div>
+            <div style="width:15%;background:#ea580c">Aceptable</div>
+            <div style="width:20%;background:#d97706">Bueno</div>
+            <div style="width:20%;background:#65a30d">Muy bueno</div>
+            <div style="width:15%;background:#16a34a">Excelente</div>
+            <div style="width:10%;background:#15803d">Excep.</div>
+        </div>
+        <h3>7.2 Sistema de 20 puntos (OIV)</h3>
+        <p>Estándar en concursos oficiales y muchos países europeos. Puntúa cada fase por separado:</p>
+        <table class="wt">
+            <thead><tr><th>Parámetro</th><th>Máx.</th><th>Qué evalúa</th></tr></thead>
+            <tbody>
+                <tr><td>Aspecto visual</td><td>2</td><td>Limpieza, color, intensidad</td></tr>
+                <tr><td>Olfato (intensidad)</td><td>2</td><td>Intensidad aromática global</td></tr>
+                <tr><td>Olfato (calidad)</td><td>4</td><td>Complejidad, definición, defectos</td></tr>
+                <tr><td>Gusto (intensidad)</td><td>2</td><td>Potencia en boca</td></tr>
+                <tr><td>Gusto (calidad)</td><td>4</td><td>Equilibrio, armonía, estructura</td></tr>
+                <tr><td>Persistencia</td><td>2</td><td>Longitud aromática (caudalía)</td></tr>
+                <tr><td>Armonía / Conjunto</td><td>4</td><td>Coherencia global, personalidad</td></tr>
+                <tr style="background:rgba(200,169,110,0.1);font-weight:600"><td>TOTAL</td><td>20</td><td></td></tr>
+            </tbody>
+        </table>
+        <h3>7.3 Otros sistemas internacionales</h3>
+        <ul>
+            <li><strong>Estrellas (Peñín):</strong> De 1 a 5 estrellas, equivalente a rangos de puntuación. Muy visual para el consumidor.</li>
+            <li><strong>Jancis Robinson (20 pts):</strong> Más exigente que la OIV. 20 es perfección teórica, 16 es "muy recomendable".</li>
+            <li><strong>Decanter (20 pts):</strong> Usado en el Decanter World Wine Awards, el mayor concurso del mundo.</li>
+            <li><strong>Allen Meadows (Burghound):</strong> 100 puntos especializado en Borgoña, escala particularmente estricta.</li>
+        </ul>
+        <div class="gold-box">
+            <div class="bx-t">Reflexión crítica</div>
+            <p>Ningún sistema es perfecto. El número reduce la complejidad a un valor único y puede ocultar matices. Un vino de 90 puntos puede ser muy diferente de otro con la misma puntuación. La puntuación es una herramienta, no una verdad absoluta. Siempre debe leerse junto con la nota de cata descriptiva.</p>
+        </div>
+    </div>
+
+    <!-- CAP 8 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="17">
+        <div class="ch-num">08</div>
+        <h2>Variedades y Perfiles Sensoriales</h2>
+        <p class="ch-desc">La huella aromática inconfundible de las uvas más emblemáticas del mundo</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 8 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="18">
+        <p class="intro-text">Cada variedad tiene un perfil sensorial característico, una "firma aromática" que permite identificarla incluso en catas a ciegas. Conocer estos perfiles es el ABC de todo catador.</p>
+        <h3>8.1 Uvas blancas emblemáticas</h3>
+        <div class="red-box">
+            <div class="bx-t">Chardonnay</div>
+            <p><strong>Sin barrica:</strong> Manzana verde, pera, cítricos, notas minerales. Cuerpo medio. Ejemplo: Chablis.</p>
+            <p><strong>Con barrica:</strong> Mantequilla, vainilla, brioche, nuez tostada. Cuerpo pleno, textura cremosa. Ejemplo: Meursault.</p>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">Sauvignon Blanc</div>
+            <p>Hierba cortada, espárrago, pomelo, maracuyá, grosella negra, notas pirazínicas. Acidez muy alta, cuerpo ligero. Sancerre (más mineral), Marlborough (más tropical), Bordeaux (más ahumado).</p>
+        </div>
+        <div class="red-box">
+            <div class="bx-t">Riesling</div>
+            <p>Manzana verde, lima, flor blanca, notas petroleadas, melocotón, lichi. Acidez muy alta. Desde seco (Trocken) hasta dulce (TBA). Excelente capacidad de envejecimiento.</p>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">Otras blancas notables</div>
+            <p><strong>Albariño:</strong> Cítricos, melocotón, flor de azahar, salinidad. Galicia.</p>
+            <p><strong>Gewürztraminer:</strong> Lichi, rosa, jengibre, canela. Muy aromático, bajo en acidez.</p>
+            <p><strong>Viognier:</strong> Albaricoque, melocotón, flor blanca. Cuerpo denso, textura aceitosa.</p>
+            <p><strong>Verdejo:</strong> Hinojo, hierba, cítricos. Acidez alta, carácter fresco. Rueda.</p>
+        </div>
+        <h3>8.2 Uvas tintas emblemáticas</h3>
+        <div class="red-box">
+            <div class="bx-t">Cabernet Sauvignon</div>
+            <p>Cassis, cedro, mentol, pimiento verde, eucalipto, tabaco, grafito con crianza. Taninos firmes, acidez media-alta, cuerpo pleno. La variedad tinta más plantada del mundo. Bordeaux (herbáceo, elegante), Napa (frutal, con barrica), Coonawarra (eucalipto).</p>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">Pinot Noir</div>
+            <p>Cereza, frambuesa, fresa, violeta, tierra húmeda, hongos con edad. Taninos suaves, acidez media-alta, cuerpo ligero a medio. La variedad más caprichosa. Borgoña (terroir), Oregon (cereza brillante), Marlborough (frutal, accesible).</p>
+        </div>
+        <div class="red-box">
+            <div class="bx-t">Tempranillo</div>
+            <p>Fresa, ciruela, tabaco, cuero, vainilla y coco con crianza. Taninos medios, acidez media, cuerpo medio-pleno. Variedad reina de España. Rioja joven (frutal), Crianza (equilibrado), Reserva (terciario), Ribera (más estructurado).</p>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">Otras tintas notables</div>
+            <p><strong>Syrah/Shiraz:</strong> Pimienta negra, mora, carne ahumada. Rhône (elegancia) vs. Australia (potencia).</p>
+            <p><strong>Merlot:</strong> Ciruela, cereza negra, chocolate. Taninos suaves, cuerpo medio-pleno.</p>
+            <p><strong>Malbec:</strong> Ciruela, mora, violeta, chocolate negro. Taninos sedosos, cuerpo pleno. Bandera de Argentina.</p>
+            <p><strong>Nebbiolo:</strong> Rosa seca, alquitrán, trufa, tabaco. Taninos muy firmes, acidez muy alta. El vino de los "3 T".</p>
+        </div>
+        <h3>8.3 El impacto del terruño</h3>
+        <p>El terruño es el conjunto de factores ambientales: suelo, clima, altitud, orientación, exposición. La misma variedad en dos terruños diferentes produce vinos con perfiles notablemente distintos. En Borgoña, dos parcelas separadas por metros pueden producir Pinots Noir radicalmente diferentes. La mineralidad del suelo influye en disponibilidad de agua y nutrientes más que en transferencia directa de minerales. Suelos calizosos: vinos más ácidos y minerales. Suelos arcillosos: más tánicos y estructurados.</p>
+    </div>
+
+    <!-- CAP 9 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="19">
+        <div class="ch-num">09</div>
+        <h2>El Maridaje Sensorial</h2>
+        <p class="ch-desc">Cuando el vino y la comida se encuentran: afinidades, contrastes y armonías</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 9 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="20">
+        <p class="intro-text">El maridaje es la extensión natural del análisis sensorial. Si sabemos describir un vino con precisión, podemos predecir con qué alimentos creará sinergias.</p>
+        <h3>Principios del maridaje</h3>
+        <div class="twocol">
+            <div class="col-card">
+                <h5>Por afinidad</h5>
+                <ul>
+                    <li>Características similares entre vino y plato</li>
+                    <li>Queso oveja curado + Tempranillo Reserva</li>
+                    <li>Marisco + Albariño</li>
+                    <li>Foie gras + Sauternes</li>
+                    <li>Las notas comunes se potencian</li>
+                </ul>
+            </div>
+            <div class="col-card">
+                <h5>Por contraste</h5>
+                <ul>
+                    <li>Características opuestas que se compensan</li>
+                    <li>Fritura + cava brut (efervescente corta grasa)</li>
+                    <li>Queso azul + vino dulce (dulzor vs. salado)</li>
+                    <li>Plato picante + Riesling dulce</li>
+                    <li>Cada elemento equilibra al otro</li>
+                </ul>
+            </div>
+        </div>
+        <h3>Claves del maridaje efectivo</h3>
+        <ul>
+            <li><strong>Acidez vs. grasa:</strong> La acidez corta la sensación grasa y limpia el paladar. El principio más fiable. Blancos ácidos con frituras y salsas.</li>
+            <li><strong>Taninos vs. proteínas:</strong> Los taninos se ligan a las proteínas, reduciendo la astringencia. Tinto tánico con carne roja es un clásico.</li>
+            <li><strong>Dulzor vs. picante:</strong> El azúcar alivia el picor. Vinos semisecos con cocina asiática, mexicana o india.</li>
+            <li><strong>Alcohol vs. intensidad:</strong> Alto alcohol necesita sabores intensos. Con platos delicados, el alcohol domina.</li>
+            <li><strong>Cuerpo vs. textura:</strong> Ligeros con ligeros, corpulentos con sustanciosos. Pinot Noir con ensalada, Cabernet con estofado.</li>
+        </ul>
+        <div class="wq">
+            <p>Solo hay una regla absoluta en el maridaje: beber lo que te gusta. Todo lo demás son sugerencias que pueden enriquecer la experiencia, pero nunca sustituir al placer personal.</p>
+            <cite>— Principio del disfrute</cite>
+        </div>
+    </div>
+
+    <!-- CAP 10 TÍTULO -->
+    <div class="pdf-page ch-title-page" data-page="21">
+        <div class="ch-num">10</div>
+        <h2>El Futuro del Análisis Sensorial</h2>
+        <p class="ch-desc">Tecnología, neurociencia y nuevos paradigmas en la evaluación del vino</p>
+        <div class="ch-line"></div>
+    </div>
+
+    <!-- CAP 10 CONTENIDO -->
+    <div class="pdf-page content-page" data-page="22">
+        <p class="intro-text">El análisis sensorial vive un momento de transformación profunda. Las nuevas tecnologías, los avances en neurociencia y los cambios en los hábitos de consumo redefinen cómo evaluamos el vino.</p>
+        <h3>Neurociencia y percepción</h3>
+        <p>Mediante resonancia magnética funcional (fMRI), se ha demostrado que la cata del vino activa regiones cerebrales de la memoria, la emoción, el lenguaje y el placer simultáneamente. El vino es un estímulo que pone a trabajar a todo el cerebro.</p>
+        <p>Investigaciones recientes demuestran que las expectativas modifican la percepción real: saber que un vino es caro activa el centro de recompensa y aumenta la valoración subjetiva. Este "efecto Placebo del vino" tiene implicaciones profundas para las catas a ciegas.</p>
+        <h3>Inteligencia artificial</h3>
+        <ul>
+            <li><strong>Análisis químico predictivo:</strong> Algoritmos que, desde el perfil analítico, predicen la puntuación sensorial humana.</li>
+            <li><strong>Procesamiento de lenguaje natural:</strong> Análisis de miles de notas de cata para identificar patrones y sesgos.</li>
+            <li><strong>Recomendación personalizada:</strong> Modelos que cruzan perfiles sensoriales con preferencias de consumidores.</li>
+            <li><strong>Narices electrónicas:</strong> Sistemas capaces de detectar TCA, VA y otros defectos con alta precisión.</li>
+        </ul>
+        <h3>Nuevos paradigmas</h3>
+        <div class="twocol">
+            <div class="col-card">
+                <h5>De la objetividad a la pluralidad</h5>
+                <ul>
+                    <li>La "objetividad sensorial" es una aspiración</li>
+                    <li>Catadores con perfiles diversos (género, cultura, edad)</li>
+                    <li>Diversidad de percepciones como riqueza</li>
+                </ul>
+            </div>
+            <div class="col-card">
+                <h5>Sostenibilidad y naturalidad</h5>
+                <ul>
+                    <li>Creciente interés por vinos con menor intervención</li>
+                    <li>Valorar expresión del lugar sobre técnica</li>
+                    <li>Vin nature, pét-nat y nuevas categorías</li>
+                    <li>Debate: ¿es Brett siempre defecto?</li>
+                </ul>
+            </div>
+        </div>
+        <div class="gold-box">
+            <div class="bx-t">El catador del futuro</div>
+            <p>No será solo un paladar entrenado, sino un profesional híbrido: capaz de describir con precisión, comprender la ciencia subyacente, interpretar datos analíticos y comunicar de forma inclusiva. La tecnología no reemplazará al catador humano, pero transformará profundamente cómo cata, qué evalúa y cómo lo comparte.</p>
+        </div>
+        <div class="wq">
+            <p>El mejor vino del mundo es aquel que te hace sentir algo. Y el mejor análisis sensorial es aquel que te ayuda a entender por qué.</p>
+            <cite>— Jose Guerrero</cite>
+        </div>
+    </div>
+
+    <!-- PÁGINA FINAL -->
+    <div class="pdf-page final-page" data-page="23">
+        <div class="final-orn"></div>
+        <h2>Jose Guerrero</h2>
+        <p>Si este libro te ha resultado útil, compártelo con alguien que también ame el vino. El conocimiento sensorial se construye en comunidad, en conversación, en la copa compartida.</p>
+        <p style="margin-top: 30px; font-size: 12px; color: var(--text-muted);">© 2025 — Todos los derechos reservados</p>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Edición digital — Formato PDF</p>
+    </div>
+
+</div>
+
+<script>
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function setProgress(pct) {
+    document.getElementById('progFill').style.width = pct + '%';
+    document.getElementById('progText').textContent = Math.round(pct) + '%';
+}
+
+async function downloadPDF() {
+    const btn = document.getElementById('btnDL');
+    const overlay = document.getElementById('progressOverlay');
+    const bar = document.getElementById('downloadBar');
+
+    btn.disabled = true;
+    overlay.classList.add('active');
+    setProgress(0);
+
+    // Hide UI elements during capture
+    bar.style.display = 'none';
+
+    try {
+        const pages = document.querySelectorAll('.pdf-page');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = 210;
+        const pageH = 297;
+
+        for (let i = 0; i < pages.length; i++) {
+            setProgress(((i) / pages.length) * 85 + 5);
+
+            if (i > 0) pdf.addPage();
+
+            // Clone page to isolate it
+            const clone = pages[i].cloneNode(true);
+            clone.style.position = 'absolute';
+            clone.style.left = '-9999px';
+            clone.style.top = '0';
+            clone.style.width = pageW + 'mm';
+            clone.style.minHeight = pageH + 'mm';
+            clone.style.zIndex = '-1';
+            document.body.appendChild(clone);
+
+            // Wait for fonts to render
+            await new Promise(r => setTimeout(r, 150));
+
+            const canvas = await html2canvas(clone, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#FDFBF7',
+                width: clone.scrollWidth,
+                height: clone.scrollHeight,
+                windowWidth: clone.scrollWidth,
+                windowHeight: clone.scrollHeight
+            });
+
+            document.body.removeChild(clone);
+
+            const imgData = canvas.toDataURL('image/jpeg', 0.92);
+            const imgW = pageW;
+            const imgH = (canvas.height * pageW) / canvas.width;
+
+            pdf.addImage(imgData, 'JPEG', 0, 0, imgW, Math.min(imgH, pageH));
+        }
+
+        setProgress(90);
+
+        // Add page numbers and footer
+        const totalPages = pdf.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+            pdf.setPage(p);
+            pdf.setFontSize(8);
+            pdf.setTextColor(140, 126, 114);
+            pdf.text('Jose Guerrero', 15, 291);
+            pdf.text('Análisis Sensorial del Vino', 195, 291, { align: 'right' });
+            pdf.text(p + ' / ' + totalPages, 105, 291, { align: 'center' });
+        }
+
+        setProgress(100);
+        await new Promise(r => setTimeout(r, 400));
+
+        pdf.save('Analisis_Sensorial_del_Vino_Jose_Guerrero.pdf');
+
+        overlay.classList.remove('active');
+        setProgress(0);
+        showToast('PDF descargado correctamente ✓');
+
+    } catch (err) {
+        console.error('Error:', err);
+        overlay.classList.remove('active');
+        setProgress(0);
+        showToast('Error al generar. Intenta de nuevo.');
+    }
+
+    bar.style.display = 'flex';
+    btn.disabled = false;
+}
+</script>
+
+</body>
+</html>
